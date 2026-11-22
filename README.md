@@ -5,11 +5,11 @@
 Model klasifikasi sentimen (negatif/positif) untuk ulasan Amazon Reviews 2023 kategori `Video_Games` sampai 31 Desember 2019. Input berupa judul dan teks ulasan, rating 1-2 = negatif, 4-5 = positif, rating 3 dibuang.
 
 ## Metode dan Alasan
-**TF-IDF (unigram + bigram, 400 ribu fitur) + Logistic Regression** (`class_weight="balanced"`, `C=8`, solver `saga`) dengan threshold keputusan **0,33**.
-- Saya bandingkan dengan Dummy dan Complement Naive Bayes. Hasilnya, Logistic Regression unggul jelas di kelas negatif (macro-F1 tuning 0,9416 berbanding 0,8980).
+**TF-IDF (unigram + bigram, 400 ribu fitur) + Logistic Regression** (`class_weight="balanced"`, `C=8`; dilatih di GPU dengan L-BFGS, atau `saga` di CPU kalau GPU tidak ada) dengan threshold keputusan **0,34**.
+- Saya bandingkan dengan Dummy dan Complement Naive Bayes. Hasilnya, Logistic Regression unggul jelas di kelas negatif (macro-F1 tuning 0,9418 berbanding 0,8980).
 - Bigram menangkap negasi seperti `not worth`, `not bad`, dan `not disappointed`. Selain itu, koefisiennya bisa dibaca langsung sehingga model mudah dijelaskan.
-- Model kecil (6,5 MB) dan inferensinya ringan di CPU, sehingga cocok untuk di-deploy dengan FastAPI di VPS 2 GB pada pertemuan berikutnya.
-- **Judul template Amazon** (`Five Stars`, `One Star`) dikosongkan sebelum masuk model. Judul ini membocorkan rating dan muncul di 21-43% ulasan tahun 2014-2018, padahal di 2019 hanya 0,03%. Model yang memakai judul ini terlihat lebih bagus di data 2018 (0,9492), tetapi keunggulannya hilang di ulasan tanpa judul template (0,9408 berbanding 0,9416).
+- Model kecil (8 MB) dan inferensinya ringan di CPU, sehingga cocok untuk di-deploy dengan FastAPI di VPS 2 GB pada pertemuan berikutnya.
+- **Judul template Amazon** (`Five Stars`, `One Star`) dikosongkan sebelum masuk model. Judul ini membocorkan rating dan muncul di 21-43% ulasan tahun 2014-2018, padahal di 2019 hanya 0,03%. Model yang memakai judul ini terlihat lebih bagus di data 2018 (0,9493), tetapi keunggulannya hilang di ulasan tanpa judul template (0,9409 berbanding 0,9418).
 - `C` dan threshold dipilih di data tuning 2018 untuk memaksimalkan macro-F1, tanpa melihat data validasi.
 
 ## Cara Membagi Data
@@ -27,25 +27,28 @@ Model ini akan menilai ulasan yang datang setelah data latihnya, sehingga split 
 ## Skor di Data Validasi (2019)
 | Metrik | Skor |
 |---|---|
-| **Macro-F1** | **0,9499** |
-| F1 negatif / F1 positif | 0,9177 / 0,9821 |
-| Macro-F1 pada threshold 0,5 | 0,9434 |
+| **Macro-F1** | **0,9490** |
+| F1 negatif / F1 positif | 0,9162 / 0,9817 |
+| Macro-F1 pada threshold 0,5 | 0,9433 |
 | Dummy (selalu positif) | 0,4519 |
 
-Macro-F1 per bulan di 2019 stabil di 0,947-0,954, dan angka ini saya pakai sebagai acuan awal untuk monitoring.
+Macro-F1 per bulan di 2019 stabil di 0,945-0,953, dan angka ini saya pakai sebagai acuan awal untuk monitoring.
 
 ## Struktur dan Cara Menjalankan
 ```
 Kasus_B_Sentimen_Ulasan_Video_Games.ipynb   notebook utama (jalan dari atas ke bawah)
 src/sentiment_utils.py                      preprocessing yang dipakai saat training dan inference
+src/gpu_logreg.py                           Logistic Regression L2 di GPU (PyTorch), hasilnya dikonversi ke sklearn
 models/sentiment_model_v1.pkl               model tersimpan (pipeline + threshold + metadata)
 reports/                                    metrics.json, leaderboard tuning
 ```
 ```bash
 pip install -r requirements.txt
+# GPU NVIDIA (opsional, jauh lebih cepat; RTX 50-series butuh build CUDA 12.8):
+pip install torch --index-url https://download.pytorch.org/whl/cu128
 jupyter nbconvert --to notebook --execute Kasus_B_Sentimen_Ulasan_Video_Games.ipynb
 ```
-Notebook mengunduh data mentah (814 MB) otomatis ke `data/` lalu membacanya per baris. Satu kali run penuh memakan waktu sekitar 30 menit (diuji di laptop 28 thread CPU, RAM 24 GB).
+Notebook mengunduh data mentah (814 MB) otomatis ke `data/` lalu membacanya per baris. Satu kali run penuh memakan waktu sekitar 15 menit dengan GPU, puncak RAM sekitar 10 GB (diuji di laptop 28 thread CPU, RAM 24 GB, RTX 5060 8 GB).
 
 ```python
 import sys, joblib, pandas as pd
