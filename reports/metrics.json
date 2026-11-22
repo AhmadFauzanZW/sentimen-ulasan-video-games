@@ -1,0 +1,22 @@
+{
+  "validation_2019": {
+    "macro_f1": 0.9499,
+    "f1_negatif": 0.9177,
+    "f1_positif": 0.9821,
+    "recall_negatif": 0.9358,
+    "precision_negatif": 0.9004,
+    "accuracy": 0.9706
+  },
+  "validation_2019_threshold_0.5": {
+    "macro_f1": 0.9434,
+    "f1_negatif": 0.9078,
+    "f1_positif": 0.979,
+    "recall_negatif": 0.9589,
+    "precision_negatif": 0.8618,
+    "accuracy": 0.9658
+  },
+  "threshold": 0.33,
+  "C": 8.0,
+  "n_train": 2361129,
+  "n_valid": 416844
+}
