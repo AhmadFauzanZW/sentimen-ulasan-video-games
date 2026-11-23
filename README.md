@@ -48,7 +48,9 @@ pip install -r requirements.txt
 pip install torch --index-url https://download.pytorch.org/whl/cu128
 jupyter nbconvert --to notebook --execute Kasus_B_Sentimen_Ulasan_Video_Games.ipynb
 ```
-Notebook mengunduh data mentah (814 MB) otomatis ke `data/` lalu membacanya per baris. Satu kali run penuh memakan waktu sekitar 15 menit dengan GPU, puncak RAM sekitar 10 GB (diuji di laptop 28 thread CPU, RAM 24 GB, RTX 5060 8 GB).
+Notebook mengunduh data mentah (814 MB) otomatis ke `data/` lalu membacanya per baris. Satu kali run penuh memakan waktu sekitar 13 menit dengan GPU, dengan puncak RAM **9,8 GB** (diuji di laptop 28 thread CPU, RAM 24 GB, RTX 5060 8 GB). Puncak itu terjadi saat matriks TF-IDF dirakit, bukan saat training.
+
+Kalau RAM lebih kecil dari itu, turunkan `N_JOBS` di sel setup (8 → 4 menghemat sekitar 0,7 GB karena tiap worker membawa salinan Python + vectorizer, dengan waktu vektorisasi sekitar 1,5x lebih lama), atau kecilkan `VOCAB_SAMPLE` (400 ribu → 200 ribu). Menurunkan `max_features` tidak banyak menolong: pada percobaan 400 ribu vs 100 ribu fitur, jumlah nilai tak-nol hanya turun 8% dan macro-F1 tuning turun 0,0018.
 
 ```python
 import sys, joblib, pandas as pd

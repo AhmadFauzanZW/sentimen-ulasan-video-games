@@ -3,16 +3,16 @@
     "macro_f1": 0.949,
     "f1_negatif": 0.9162,
     "f1_positif": 0.9817,
-    "recall_negatif": 0.9351,
-    "precision_negatif": 0.898,
+    "recall_negatif": 0.9349,
+    "precision_negatif": 0.8982,
     "accuracy": 0.97
   },
   "validation_2019_threshold_0.5": {
-    "macro_f1": 0.9433,
-    "f1_negatif": 0.9076,
+    "macro_f1": 0.9434,
+    "f1_negatif": 0.9078,
     "f1_positif": 0.9791,
-    "recall_negatif": 0.9558,
-    "precision_negatif": 0.864,
+    "recall_negatif": 0.9557,
+    "precision_negatif": 0.8644,
     "accuracy": 0.9659
   },
   "threshold": 0.34,
