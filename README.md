@@ -27,8 +27,8 @@ Model ini akan menilai ulasan yang datang setelah data latihnya, sehingga split 
 ## Skor di Data Validasi (2019)
 | Metrik | Skor |
 |---|---|
-| **Macro-F1** | **0,9490** |
-| F1 negatif / F1 positif | 0,9162 / 0,9817 |
+| **Macro-F1** | **0,9489** |
+| F1 negatif / F1 positif | 0,9161 / 0,9817 |
 | Macro-F1 pada threshold 0,5 | 0,9433 |
 | Dummy (selalu positif) | 0,4519 |
 
