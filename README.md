@@ -138,5 +138,9 @@ Batch melaporkan `summary.unknown` (jumlah baris seperti itu) dan menambahkan ko
 
 Tiga jalur tersedia: `Dockerfile` + `compose.yaml` (diuji lewat runtime Kiri), unit systemd `deploy/sentiment-api.service` (tanpa Docker), atau jalankan `uvicorn` langsung. Ketiganya memasang `requirements-deploy.txt` yang mengunci scikit-learn 1.7.2. Salin `.env.example` menjadi `.env` dan ganti `SENTIMENT_API_KEY` sebelum dipakai.
 
+**Untuk server publik, set `SENTIMENT_UI_KEY_HINT=0`.** Dengan nilai default `1`, `/ui/config` membagikan kunci API ke halaman demo supaya header dan 401 bisa diperagakan saat presentasi kelas. Di domain publik itu berarti setiap pengunjung mendapat kunci Anda. Dengan `0`, halaman meminta kuncinya diketik sendiri.
+
+Dokploy (`mlops.chronaxis.site`): ikuti `docs/deploy-dokploy.md`. Ringkasnya — Application → Dockerfile → env var di atas → domain dengan Container Port `8000` → Let's Encrypt. Urutan DNS-nya penting: **grey cloud dulu sampai sertifikat terbit, baru orange cloud + SSL mode Full (strict)**, karena Let's Encrypt memakai HTTP-01 di port 80 dan proxy yang menyala lebih dulu membuat tantangan itu tidak pernah sampai ke server.
+
 Koleksi Postman untuk tugas ada di `data/postman_collection.json`, contoh berkas di `data/contoh_ulasan.csv`.
 

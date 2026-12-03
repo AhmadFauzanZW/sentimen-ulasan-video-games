@@ -101,8 +101,20 @@
       : "—";
     $("cap-rows").textContent = fmt.format(config.max_batch_rows);
 
-    state.key = config.api_key;
-    $("api-key").value = config.api_key;
+    state.key = config.api_key || "";
+    if (config.api_key) {
+      // Demo kelas: server mengirim kuncinya agar header dan 401 bisa
+      // diperagakan langsung saat kunci dikosongkan.
+      $("api-key").value = config.api_key;
+      $("key-state").textContent = "terisi";
+    } else {
+      // Server publik: kunci tidak dibagikan lewat halaman. Drawer sengaja
+      // dibiarkan tertutup supaya formulir tetap utuh di layar; drawer dibuka
+      // otomatis oleh handleFailure saat prediksi pertama gagal 401.
+      $("api-key").value = "";
+      $("key-state").textContent = "perlu diisi";
+      $("key-state").classList.add("is-missing");
+    }
   }
 
   /* ------------------------------------------------------- satu ulasan */

@@ -1,0 +1,34 @@
+# Build context harus kecil: Dokploy mengirim konteks ini ke daemon build.
+# Tanpa berkas ini, data/ (1,4 GB) ikut terkirim meski Dockerfile tidak memakainya.
+
+# data mentah — hanya dua artefak kecil yang memang dipakai
+data/*
+!data/contoh_ulasan.csv
+!data/postman_collection.json
+
+# virtualenv lokal dan cache Python
+.venv/
+.venv-export/
+_scratch/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# riwayat git dan berkas editor
+.git/
+.gitignore
+.env
+.env.*
+
+# bahan kuliah yang tidak dipakai runtime
+*.ipynb
+*.pdf
+*.pptx
+_Build*.py
+_build_*.py
+
+# venv/cache lain yang mungkin ada
+node_modules/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

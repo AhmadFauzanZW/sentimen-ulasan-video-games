@@ -2,13 +2,16 @@ services:
   sentiment:
     build: .
     image: sentiment-video-games:latest
-    container_name: sentiment-api
+    # Tanpa container_name: Dokploy memerlukan nama ini bebas agar log,
+    # metrik, dan replikasi tidak bertabrakan antar-deployment.
     restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
       SENTIMENT_API_KEY: ${SENTIMENT_API_KEY:-kelas-mlops-2026}
       SENTIMENT_MODEL_PATH: models/sentiment_model.joblib
+      # 0 = jangan bagikan kunci lewat halaman (wajib untuk server publik).
+      SENTIMENT_UI_KEY_HINT: ${SENTIMENT_UI_KEY_HINT:-1}
     # Batas memori menjaga VPS 2 GB tetap hidup saat berkas besar diunggah.
     deploy:
       resources:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import sys
 
 import httpx
@@ -28,6 +29,11 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="http://127.0.0.1:8077")
+    parser.add_argument(
+        "--key",
+        default=os.environ.get("SENTIMENT_API_KEY"),
+        help="Kunci API. Default: env SENTIMENT_API_KEY, lalu /ui/config bila server membagikannya.",
+    )
     args = parser.parse_args()
     base = args.base.rstrip("/")
 
@@ -36,7 +42,10 @@ def main() -> int:
         health = client.get("/health")
         check("GET /health 200", health.status_code == 200, health.text[:120])
         info = health.json()
-        key = client.get("/ui/config").json()["api_key"]
+        # Server publik tidak membagikan kunci lewat /ui/config, jadi utamakan
+        # env var / argumen; fallback ke halaman hanya untuk demo kelas.
+        key = args.key or client.get("/ui/config").json().get("api_key")
+        check("kunci API tersedia", bool(key), "set SENTIMENT_API_KEY atau pakai --key")
         print(f"     model={info['model_name']} {info['model_version']} "
               f"threshold={info['threshold']} f1={info['validation_macro_f1']}")
 
@@ -136,6 +145,26 @@ def main() -> int:
         check("POST /batch/columns 200", detected.status_code == 200, detected.text[:120])
         check("kolom 'ulasan' dikenali sebagai teks",
               detected.json()["suggested_text"] == "ulasan", str(detected.json()))
+
+        # CSV satu kolom berisi kalimat bertanda baca.
+        # Regresi: csv.Sniffer() pernah menebak '.' sebagai pemisah di sini,
+        # sehingga kolom pecah menjadi 'r','vi','wT','xt' dan batch gagal.
+        single = (
+            "reviewText\n"
+            "\"Absolutely brilliant game, superb story.\"\n"
+            "\"Total waste of money, boring and buggy.\"\n"
+        ).encode("utf-8")
+        solo = client.post("/predict/batch?format=json", headers=headers,
+                           files={"file": ("satu_kolom.csv", single, "text/csv")})
+        check("CSV satu kolom → 200", solo.status_code == 200, solo.text[:160])
+        if solo.status_code == 200:
+            summary = solo.json()["summary"]
+            check("CSV satu kolom: header utuh 'reviewText'",
+                  summary["text_column"] == "reviewText", str(summary["text_column"]))
+            check("CSV satu kolom: 2 baris terbaca", summary["rows"] == 2, str(summary["rows"]))
+            labels = [row["label"] for row in solo.json()["preview"]]
+            check("CSV satu kolom: positif lalu negatif",
+                  labels == ["positif", "negatif"], str(labels))
 
         # Excel
         try:

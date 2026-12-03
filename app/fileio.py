@@ -5,6 +5,7 @@ UI (route /batch/columns) dan prediksi memakai logika yang sama.
 """
 from __future__ import annotations
 
+import csv
 import io
 import re
 from dataclasses import dataclass
@@ -203,17 +204,63 @@ def read_upload(filename: str, payload: bytes, max_rows: int) -> LoadedFile:
     )
 
 
+COMMON_DELIMITERS = (",", ";", "\t", "|")
+
+
+def _guess_delimiter(raw: bytes, encoding: str) -> str:
+    """Tebak pemisah dari baris judul saja.
+
+    csv.Sniffer() melihat seluruh berkas dan bisa menebak '.' sebagai pemisah
+    ketika satu-satunya kolom berisi kalimat bertanda baca (kolom jadi 'wT',
+    'xt', dst). Karena itu pemisah dipilih dengan dua aturan yang bisa
+    dipertanggungjawabkan: jumlah kolom harus > 1, dan jumlah itu harus
+    konsisten di baris-baris awal.
+    """
+    text = raw.decode(encoding, errors="strict")
+    lines = [line for line in text.splitlines() if line.strip()][:20]
+    if not lines:
+        return ","
+
+    def field_count(line: str, sep: str) -> int:
+        return len(next(csv.reader([line], delimiter=sep)))
+
+    best, best_cols = ",", 1
+    for sep in COMMON_DELIMITERS:
+        try:
+            counts = [field_count(line, sep) for line in lines]
+        except csv.Error:
+            continue
+        if counts[0] <= 1:
+            continue
+        # Pemisah yang benar memberi jumlah kolom sama di hampir semua baris.
+        dominant = max(set(counts), key=counts.count)
+        if counts.count(dominant) / len(counts) >= 0.8 and dominant > best_cols:
+            best, best_cols = sep, dominant
+    return best
+
+
 def _read_csv(buffer: io.BytesIO, sep: str | None) -> pd.DataFrame:
     """CSV dengan encoding yang tidak selalu UTF-8 (berkas Excel Indonesia sering cp1252)."""
     raw = buffer.getvalue()
+    last_error: Exception | None = None
     for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
         try:
-            return pd.read_csv(io.BytesIO(raw), sep=sep, engine="python", encoding=encoding)
-        except UnicodeDecodeError:
+            if sep is not None:
+                return pd.read_csv(io.BytesIO(raw), sep=sep, engine="python",
+                                   encoding=encoding)
+            guessed = _guess_delimiter(raw, encoding)
+            frame = pd.read_csv(io.BytesIO(raw), sep=guessed, engine="python",
+                                encoding=encoding)
+            # Satu kolom berarti berkas memang satu kolom, bukan salah tebak:
+            # pemisah ',' adalah pilihan aman untuk kasus itu.
+            return frame
+        except UnicodeDecodeError as exc:
+            last_error = exc
             continue
-        except pd.errors.ParserError:
+        except pd.errors.ParserError as exc:
+            last_error = exc
             continue
-    raise FileError("CSV tidak bisa dibaca; periksa pemisah kolom dan encoding-nya.")
+    raise FileError("CSV tidak bisa dibaca; periksa pemisah kolom dan encoding-nya.") from last_error
 
 
 def frame_for_columns(loaded: LoadedFile, text_column: str, title_column: str | None) -> pd.DataFrame:

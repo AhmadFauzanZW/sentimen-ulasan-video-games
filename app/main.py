@@ -40,6 +40,11 @@ PREVIEW_CHARS = 220
 API_KEY = os.environ.get("SENTIMENT_API_KEY", "kelas-mlops-2026")
 API_KEY_HEADER = "x-api-key"
 
+# Apakah halaman demo boleh menerima kunci dari server dan mengisinya otomatis.
+# Berguna untuk demo kelas; matikan ("0") di server publik supaya kunci tidak
+# dibagikan ke siapa pun yang membuka halaman.
+SHOW_KEY_HINT = os.environ.get("SENTIMENT_UI_KEY_HINT", "1").strip() not in {"0", "false", "no"}
+
 
 def create_app(model_path: Path | None = None) -> FastAPI:
     app = FastAPI(
@@ -105,10 +110,11 @@ def create_app(model_path: Path | None = None) -> FastAPI:
 
     @app.get("/ui/config", tags=["meta"], summary="Konfigurasi untuk halaman demo")
     def ui_config() -> dict:
-        # Kunci statis kelas: sengaja dikirim agar halaman bisa mendemokan
-        # header dan 401 secara langsung (D6, konsekuensi dinyatakan di README).
+        # Kunci hanya dikirim bila SENTIMENT_UI_KEY_HINT aktif (default, untuk
+        # demo kelas). Di server publik set variabel itu ke 0 agar halaman
+        # tidak membagikan kunci kepada siapa pun yang membukanya.
         return {
-            "api_key": API_KEY,
+            "api_key": API_KEY if SHOW_KEY_HINT else None,
             "api_key_header": API_KEY_HEADER,
             "fields": list(ALLOWED_FIELDS),
             "max_batch_rows": MAX_BATCH_ROWS,
