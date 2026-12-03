@@ -1,6 +1,15 @@
 # data mentah dan cache (besar, diunduh ulang oleh notebook)
-data/
+data/*
+# artefak kecil yang memang bagian dari tugas, jangan ikut terabaikan
+!data/postman_collection.json
+!data/contoh_ulasan.csv
+
 .venv/
+.venv-export/
 __pycache__/
 .ipynb_checkpoints/
 _build_notebook.py
+_scratch/
+
+# rahasia lokal
+.env

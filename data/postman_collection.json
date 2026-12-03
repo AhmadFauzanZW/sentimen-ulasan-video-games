@@ -1,0 +1,241 @@
+{
+  "info": {
+    "name": "Sentimen Ulasan Video Games — Kasus B MLOps",
+    "description": "Koleksi uji untuk API sentimen (TF-IDF + Logistic Regression). Semua endpoint prediksi memerlukan header `x-api-key`.\n\nUrutan yang disarankan: Health → Predict (positif) → Predict (negatif) → Predict (fields) → Predict tanpa kunci (401) → Batch pratinjau → Batch unduhan CSV.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8077", "type": "string" },
+    { "key": "api_key", "value": "kelas-mlops-2026", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Meta",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] },
+            "description": "Status layanan dan metadata artifact. Tidak butuh kunci."
+          }
+        },
+        {
+          "name": "OpenAPI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/openapi.json", "host": ["{{base_url}}"], "path": ["openapi.json"] },
+            "description": "Skema API (dasar Swagger di /docs)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predict",
+      "item": [
+        {
+          "name": "Predict — positif (title + text)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{api_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"One of the best games I've played\",\n  \"text\": \"Absolutely brilliant. The story and soundtrack are superb, and the world design kept me exploring for a hundred hours.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/predict", "host": ["{{base_url}}"], "path": ["predict"] },
+            "description": "Parameter: `text` WAJIB, `title` OPSIONAL."
+          }
+        },
+        {
+          "name": "Predict — negatif (text saja)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{api_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Total waste of money. Crashes constantly and the story is boring.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/predict", "host": ["{{base_url}}"], "path": ["predict"] }
+          }
+        },
+        {
+          "name": "Predict — respons dipangkas (?fields=)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{api_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"A masterpiece, I loved every minute.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/predict?fields=label,score",
+              "host": ["{{base_url}}"],
+              "path": ["predict"],
+              "query": [{ "key": "fields", "value": "label,score" }]
+            },
+            "description": "Respons `adjustable`: pilih field dari daftar putih model_name, model_version, label, score, threshold, status, latency_ms."
+          }
+        },
+        {
+          "name": "Predict — judul template dimasking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{api_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Five Stars\",\n  \"text\": \"Total waste of money. Crashes constantly and the story is boring.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/predict", "host": ["{{base_url}}"], "path": ["predict"] },
+            "description": "Judul 'Five Stars' dikosongkan otomatis; skornya identik dengan permintaan tanpa judul."
+          }
+        },
+        {
+          "name": "Predict — tanpa kunci (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Great game.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/predict", "host": ["{{base_url}}"], "path": ["predict"] },
+            "description": "Tanpa header x-api-key → HTTP 401. Inilah bukti keamanan statis yang diminta slide."
+          }
+        },
+        {
+          "name": "Predict — field tidak dikenal (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-api-key", "value": "{{api_key}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Great game.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/predict?fields=label,nope",
+              "host": ["{{base_url}}"],
+              "path": ["predict"],
+              "query": [{ "key": "fields", "value": "label,nope" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Batch",
+      "item": [
+        {
+          "name": "Kolom terdeteksi",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-api-key", "value": "{{api_key}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "data/contoh_ulasan.csv" }]
+            },
+            "url": { "raw": "{{base_url}}/batch/columns", "host": ["{{base_url}}"], "path": ["batch", "columns"] },
+            "description": "Mengembalikan daftar kolom dan tebakan kolom teks/judul, dipakai halaman untuk dropdown pemilih kolom."
+          }
+        },
+        {
+          "name": "Batch — pratinjau JSON",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-api-key", "value": "{{api_key}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "data/contoh_ulasan.csv" }]
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/batch?format=json",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "batch"],
+              "query": [{ "key": "format", "value": "json" }]
+            },
+            "description": "Ringkasan (jumlah baris, positif, negatif, rata-rata skor) plus 50 baris pratinjau."
+          }
+        },
+        {
+          "name": "Batch — unduh CSV",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-api-key", "value": "{{api_key}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "data/contoh_ulasan.csv" }]
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/batch?format=csv",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "batch"],
+              "query": [{ "key": "format", "value": "csv" }]
+            },
+            "description": "Kembalikan seluruh berkas dengan tambahan kolom label, score, dan threshold."
+          }
+        },
+        {
+          "name": "Batch — timpa kolom teks",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-api-key", "value": "{{api_key}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "data/contoh_ulasan.csv" }]
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/batch?format=json&text_column=reviewText",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "batch"],
+              "query": [
+                { "key": "format", "value": "json" },
+                { "key": "text_column", "value": "reviewText" }
+              ]
+            },
+            "description": "Bila deteksi otomatis salah, tentukan kolom secara eksplisit."
+          }
+        },
+        {
+          "name": "Batch — melebihi batas baris (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-api-key", "value": "{{api_key}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "data/contoh_ulasan.csv" }]
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/batch?format=json",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "batch"],
+              "query": [{ "key": "format", "value": "json" }]
+            },
+            "description": "Berkas >5.000 baris ditolak dengan pesan yang menyebut jumlah baris sebenarnya."
+          }
+        }
+      ]
+    }
+  ]
+}

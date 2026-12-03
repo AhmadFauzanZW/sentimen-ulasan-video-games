@@ -1,0 +1,19 @@
+{
+  "source": "sentiment_model_v1.pkl",
+  "source_sha256": "b543755fe8554deaf0961f936c791481210114ce2b89b3c03b7c560a584dc788",
+  "output": "sentiment_model.joblib",
+  "output_sha256": "2a279c3e34f9fa5666659e6da3c1d93cbf6665732a4b26594bbd98a2088104c2",
+  "source_bytes": 8116379,
+  "output_bytes": 8111425,
+  "sklearn_version": "1.7.2",
+  "trained_sklearn_version": "1.7.2",
+  "model_version": "v1",
+  "trained_on": "Amazon Reviews 2023 Video_Games, ulasan <= 2018-12-31 (rating 3 dibuang)",
+  "validated_on": "ulasan 2019-01-01 s.d. 2019-12-31",
+  "validation_macro_f1": 0.9489,
+  "threshold": 0.34,
+  "labels": {
+    "0": "negatif",
+    "1": "positif"
+  }
+}

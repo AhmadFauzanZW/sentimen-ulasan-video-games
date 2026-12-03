@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentimen Ulasan Video Games</title>
+<meta name="description" content="Klasifikasi sentimen ulasan video games dengan TF-IDF dan Logistic Regression.">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<a class="skip" href="#panel-satu">Lompat ke formulir</a>
+
+<header class="masthead">
+  <div class="masthead__inner">
+    <div class="masthead__title">
+      <h1>Sentimen Ulasan<br><em>Video Games</em></h1>
+      <p class="lede">Tempel satu ulasan, atau unggah berkas berisi ribuan. Model membaca judul dan isi ulasan, lalu memutuskan <strong>positif</strong> atau <strong>negatif</strong>.</p>
+    </div>
+    <dl class="meta" id="meta">
+      <div class="meta__row"><dt>Model</dt><dd id="meta-model">memuat…</dd></div>
+      <div class="meta__row"><dt>Ambang</dt><dd id="meta-threshold">—</dd></div>
+      <div class="meta__row"><dt>Macro-F1 <span class="meta__note">validasi 2019</span></dt><dd id="meta-f1">—</dd></div>
+    </dl>
+  </div>
+</header>
+
+<div class="banner" id="banner" role="alert" hidden>
+  <div class="banner__body">
+    <strong id="banner-title"></strong>
+    <p id="banner-text"></p>
+  </div>
+  <button type="button" class="banner__close" id="banner-close" aria-label="Tutup pesan">
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+  </button>
+</div>
+
+<nav class="tabs" aria-label="Mode masukan">
+  <div class="tabs__inner">
+    <button type="button" class="tab is-active" id="tab-satu" role="tab" aria-selected="true" aria-controls="panel-satu">Satu ulasan</button>
+    <button type="button" class="tab" id="tab-berkas" role="tab" aria-selected="false" aria-controls="panel-berkas">Berkas CSV / Excel</button>
+  </div>
+</nav>
+
+<main>
+  <!-- ---------------------------------------------------- satu ulasan -->
+  <section class="panel" id="panel-satu" role="tabpanel" aria-labelledby="tab-satu">
+    <div class="panel__grid">
+      <form class="sheet" id="form-satu" novalidate>
+        <div class="field">
+          <label for="judul">Judul ulasan <span class="field__opt">opsional</span></label>
+          <input type="text" id="judul" name="judul" maxlength="500" autocomplete="off"
+                 placeholder="One of the best games I've played">
+          <p class="hint">Judul template seperti <code>Five Stars</code> dikosongkan otomatis, sama seperti saat training.</p>
+        </div>
+
+        <div class="field">
+          <label for="teks">Isi ulasan <span class="field__req">wajib</span></label>
+          <textarea id="teks" name="teks" rows="8" maxlength="20000" required
+                    placeholder="This game is an absolute masterpiece. The story kept me up until 3am."></textarea>
+          <p class="hint"><span id="teks-count">0</span> karakter · dipotong pada 3.000 karakter pertama oleh model</p>
+        </div>
+
+        <details class="key">
+          <summary>
+            <span>Kunci API</span>
+            <span class="key__state" id="key-state">terisi</span>
+          </summary>
+          <div class="field">
+            <label for="api-key">Header <code>x-api-key</code></label>
+            <input type="text" id="api-key" name="api-key" autocomplete="off" spellcheck="false">
+            <p class="hint">Kosongkan untuk melihat respons 401 — bagian dari demo keamanan tugas.</p>
+          </div>
+        </details>
+
+        <div class="actions">
+          <button type="submit" class="btn btn--primary" id="btn-predict">
+            <span>Prediksi sentimen</span>
+            <svg class="btn__spin" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" /></svg>
+          </button>
+          <button type="button" class="btn btn--ghost" id="btn-contoh">Pakai contoh</button>
+        </div>
+      </form>
+
+      <aside class="verdict" id="verdict" aria-live="polite">
+        <div class="verdict__empty" id="verdict-empty">
+          <p class="verdict__placeholder">Hasil muncul di sini.</p>
+          <p class="verdict__hint">Coba contoh negatif dan positif berdampingan untuk melihat ambang 0,34 bekerja.</p>
+        </div>
+
+        <div class="verdict__result" id="verdict-result" hidden>
+          <p class="verdict__label" id="verdict-label">positif</p>
+          <p class="verdict__sub" id="verdict-sub">P(positif) di atas ambang</p>
+
+          <div class="scale">
+            <div class="scale__track">
+              <div class="scale__fill" id="scale-fill"></div>
+              <div class="scale__threshold" id="scale-threshold" title="Ambang keputusan">
+                <span>ambang</span>
+              </div>
+              <div class="scale__marker" id="scale-marker" aria-hidden="true"></div>
+            </div>
+            <div class="scale__ticks"><span>0</span><span>0,5</span><span>1</span></div>
+            <p class="scale__caption">Garis putus-putus menandai ambang <span id="scale-threshold-label">0,34</span>: skor di kanannya dibaca <strong>positif</strong>.</p>
+          </div>
+
+          <dl class="readout">
+            <div><dt>Skor</dt><dd id="r-score">—</dd></div>
+            <div><dt>Ambang</dt><dd id="r-threshold">—</dd></div>
+            <div><dt>Latensi</dt><dd id="r-latency">—</dd></div>
+          </dl>
+
+          <p class="notice" id="r-warning" hidden></p>
+
+          <details class="json">
+            <summary>Lihat respons JSON</summary>
+            <pre id="r-json"></pre>
+          </details>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------- berkas -->
+  <section class="panel" id="panel-berkas" role="tabpanel" aria-labelledby="tab-berkas" hidden>
+    <div class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,.tsv,.xlsx,.xlsm,.xls" hidden>
+      <svg class="drop__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/>
+        <path d="M3.5 14.5v3A2.5 2.5 0 006 20h12a2.5 2.5 0 002.5-2.5v-3"/>
+      </svg>
+      <p class="drop__title">Letakkan berkas di sini, atau <button type="button" class="link" id="btn-browse">pilih berkas</button></p>
+      <p class="drop__hint">CSV, TSV, XLSX, XLS · maksimum <span id="cap-rows">5.000</span> baris · 25 MB</p>
+      <p class="drop__file" id="file-name" hidden></p>
+    </div>
+
+    <div class="mapping" id="mapping" hidden>
+      <div class="field field--inline">
+        <label for="kolom-teks">Kolom teks</label>
+        <select id="kolom-teks"></select>
+      </div>
+      <div class="field field--inline">
+        <label for="kolom-judul">Kolom judul</label>
+        <select id="kolom-judul"></select>
+      </div>
+      <p class="mapping__note" id="mapping-note"></p>
+    </div>
+
+    <div class="batch-actions" id="batch-actions" hidden>
+      <button type="button" class="btn btn--primary" id="btn-batch">
+        <span>Prediksi berkas</span>
+        <svg class="btn__spin" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" /></svg>
+      </button>
+      <button type="button" class="btn btn--ghost" id="btn-download" disabled>
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 12.5h11"/></svg>
+        <span>Unduh CSV</span>
+      </button>
+    </div>
+
+    <div class="batch-summary" id="batch-summary" hidden>
+      <div class="tally">
+        <div class="tally__item"><span class="tally__num" id="t-rows">0</span><span class="tally__lab">baris</span></div>
+        <div class="tally__item tally__item--pos"><span class="tally__num" id="t-pos">0</span><span class="tally__lab">positif</span></div>
+        <div class="tally__item tally__item--neg"><span class="tally__num" id="t-neg">0</span><span class="tally__lab">negatif</span></div>
+        <div class="tally__item"><span class="tally__num" id="t-mean">0</span><span class="tally__lab">rata-rata skor</span></div>
+      </div>
+      <p class="batch-summary__note" id="batch-note"></p>
+      <p class="notice" id="t-warning" hidden></p>
+    </div>
+
+    <div class="table-wrap" id="table-wrap" hidden>
+      <table class="preview">
+        <thead>
+          <tr><th scope="col" class="col-num">#</th><th scope="col">Ulasan</th><th scope="col">Label</th><th scope="col" class="col-num">Skor</th></tr>
+        </thead>
+        <tbody id="preview-body"></tbody>
+      </table>
+      <p class="preview__foot" id="preview-foot"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>Kasus B · MLOps · Ahmad Fauzan <span class="footer__sep">·</span> TF-IDF 400k unigram+bigram, Logistic Regression, ambang 0.34</p>
+  <p><a href="/docs">Dokumentasi API</a> <span class="footer__sep">·</span> <a href="/health">Health</a></p>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

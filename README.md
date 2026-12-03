@@ -39,8 +39,13 @@ Macro-F1 per bulan di 2019 stabil di 0,945-0,953, dan angka ini saya pakai sebag
 Kasus_B_Sentimen_Ulasan_Video_Games.ipynb   notebook utama (jalan dari atas ke bawah)
 src/sentiment_utils.py                      preprocessing yang dipakai saat training dan inference
 src/gpu_logreg.py                           Logistic Regression L2 di GPU (PyTorch), hasilnya dikonversi ke sklearn
-models/sentiment_model_v1.pkl               model tersimpan (pipeline + threshold + metadata)
-reports/                                    metrics.json, leaderboard tuning
+app/                                        layanan FastAPI + halaman demo
+models/sentiment_model_v1.pkl               model asli (pipeline + threshold + metadata)
+models/sentiment_model.joblib               hasil ekspor .joblib (yang dipakai layanan)
+scripts/export_joblib.py                    ekspor .pkl -> .joblib di environment yang di-pin
+scripts/verify_joblib.py                    bukti ekspor setia kepada model asli
+scripts/smoke_api.py                        uji end-to-end kontrak API
+reports/                                    metrics.json, joblib_export.json, joblib_verification.json
 ```
 ```bash
 pip install -r requirements.txt
@@ -55,7 +60,81 @@ Kalau RAM lebih kecil dari itu, turunkan `N_JOBS` di sel setup (8 → 4 menghema
 ```python
 import sys, joblib, pandas as pd
 sys.path.insert(0, "src")
-art = joblib.load("models/sentiment_model_v1.pkl")
+art = joblib.load("models/sentiment_model.joblib")
 p = art["pipeline"].predict_proba(pd.DataFrame({"title": ["Disappointed"], "text": ["Keeps crashing."]}))[:, 1]
 print("positif" if p[0] >= art["threshold"] else "negatif")
 ```
+
+## Ekspor ke `.joblib` dan Verifikasinya
+
+Artifact `.pkl` dibuat oleh **scikit-learn 1.7.2**, sedangkan `.venv` proyek ini berjalan di 1.9.1. Memuatnya memunculkan lima `InconsistentVersionWarning`. Karena itu ekspor dikerjakan di environment terpisah yang di-pin, supaya versi library pembuat dan pemakai artifact sama:
+
+```bash
+uv venv --python 3.11 .venv-export
+uv pip install --python .venv-export/Scripts/python.exe -r requirements-export.txt
+PYTHONPATH=src .venv-export/Scripts/python.exe scripts/export_joblib.py
+PYTHONPATH=src .venv-export/Scripts/python.exe scripts/verify_joblib.py --rows 5000
+```
+
+`verify_joblib.py` memuat `.pkl` dan `.joblib`, memprediksi baris validation 2019 yang sama, lalu menulis `reports/joblib_verification.json`. Hasil run terakhir: **kesesuaian label 100,0000% (5.000/5.000)**, selisih skor maksimum **0,000e+00**, latensi **0,113 ms/baris**. Angka ini yang menjadi bukti pada item pertama tugas (export model, verifikasi inferensi), bukan sekadar klaim.
+
+## Layanan API dan Halaman Demo
+
+```bash
+# dev
+PYTHONPATH=".:src" ./.venv-export/Scripts/python.exe -m uvicorn app.main:app --port 8077
+# atau container (runtime di mesin ini: Kiri, bukan Docker Desktop)
+docker compose up -d --build
+```
+
+Halaman: `http://127.0.0.1:8000/` · Swagger: `/docs` · Health: `/health`
+
+| Endpoint | Kunci | Keterangan |
+|---|---|---|
+| `POST /predict` | `x-api-key` | Satu ulasan. `text` **wajib**, `title` opsional. `?fields=label,score` memangkas respons |
+| `POST /predict/batch` | `x-api-key` | Berkas CSV/TSV/XLSX/XLS. `?format=json` pratinjau, `?format=csv` unduhan. Bisa timpa `text_column`/`title_column` |
+| `POST /batch/columns` | `x-api-key` | Kolom terdeteksi, untuk pemilih kolom di halaman |
+| `GET /health` | — | Status dan metadata artifact |
+| `GET /ui/config` | — | Konfigurasi halaman demo |
+
+Kunci statis diambil dari `SENTIMENT_API_KEY` (default `kelas-mlops-2026`). Halaman demo **sengaja** memakai endpoint publik yang sesungguhnya, jadi mengosongkan kolom kunci akan menampilkan respons **401** — itu bagian dari demo keamanan, bukan bug. Konsekuensinya kunci terbaca di source halaman; dapat diterima untuk kunci kelas statis, tapi jangan dipakai untuk rahasia sungguhan.
+
+Batas layanan: **5.000 baris** dan **25 MB** per berkas. Berkas yang lebih besar ditolak dengan pesan yang menyebut jumlah baris sebenarnya, bukan dipotong diam-diam.
+
+Uji kontrak API (33 pemeriksaan) terhadap server yang benar-benar berjalan:
+```bash
+PYTHONPATH=".:src" ./.venv-export/Scripts/python.exe scripts/smoke_api.py --base http://127.0.0.1:8077
+```
+
+### Bahasa masukan: baca ini sebelum menilai akurasi
+
+**Model ini hanya dilatih pada ulasan video game berbahasa Inggris** (dataset Amazon Reviews). Untuk teks berbahasa Indonesia, hasilnya tidak bisa dipercaya — dan saya mengujinya, bukan menduga (`scripts/test_bahasa.py`, laporan `reports/bahasa_verification.json`):
+
+| Jenis teks | Benar | Akurasi |
+|---|---|---|
+| Inggris (kontrol) | 6/6 | **100%** |
+| Campuran Indonesia + istilah game Inggris | 7/8 | **87,5%** |
+| Indonesia murni (tanpa istilah Inggris) | 3/6 | **50%** — setara tebakan |
+
+Penyebabnya bukan "kurang pintar", tapi mekanis. TF-IDF hanya menghitung kata yang ada di kosakata training. Kalau sebuah ulasan tidak memuat **satu kata pun** dari kosakata itu, seluruh fiturnya nol, sehingga model hanya menyisakan intercept-nya dan mengembalikan angka **yang sama persis untuk semua teks** (base rate = `0,7094`, karena 82% ulasan training berbintang 4-5). Karena 0,7094 > ambang 0,34, semua teks seperti itu otomatis dilabeli **positif**. Ulasan Indonesia berbunyi "sampah, buang-buang uang" pun keluar positif.
+
+Karena itu layanan sekarang **memberi tahu** alih-alih diam: bila tidak ada satu kata pun dikenali, respons `/predict` menyertakan
+
+```json
+"warning": "Tidak ada kata yang dikenali model pada teks ini. ..."
+```
+
+Batch melaporkan `summary.unknown` (jumlah baris seperti itu) dan menambahkan kolom `unknown` pada CSV yang diunduh. Di halaman, peringatan yang sama muncul di bawah panel hasil.
+
+**Saran praktis:** tulis ulasan dalam bahasa Inggris, atau bahasa Indonesia yang tetap memakai istilah game umum (`game`, `story`, `gameplay`, `graphics`, `crash`, `bug`, `soundtrack`, `boring`, `grinding`, `update`). Campuran seperti itu masih terbaca benar 87,5%. Kalau memang butuh klasifikasi Indonesia murni, model harus dilatih ulang dengan data berbahasa Indonesia — itu di luar cakupan tugas ini.
+
+### Catatan soal `score`
+
+`score` adalah **P(positif)** dari `predict_proba`, skala 0-1, dan `label` ditentukan oleh ambang 0,34. Contoh di slide kelas menampilkan angka `3,0818`, yang lebih mirip margin keputusan mentah daripada probabilitas; keduanya benar secara teknis, tetapi README ini memakai probabilitas karena lebih mudah dibaca bersama ambang.
+
+### Deployment ke VPS 2 GB
+
+Tiga jalur tersedia: `Dockerfile` + `compose.yaml` (diuji lewat runtime Kiri), unit systemd `deploy/sentiment-api.service` (tanpa Docker), atau jalankan `uvicorn` langsung. Ketiganya memasang `requirements-deploy.txt` yang mengunci scikit-learn 1.7.2. Salin `.env.example` menjadi `.env` dan ganti `SENTIMENT_API_KEY` sebelum dipakai.
+
+Koleksi Postman untuk tugas ada di `data/postman_collection.json`, contoh berkas di `data/contoh_ulasan.csv`.
+

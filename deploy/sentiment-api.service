@@ -1,0 +1,28 @@
+[Unit]
+Description=API Sentimen Ulasan Video Games (Kasus B MLOps)
+Documentation=file:///opt/sentiment/docs/sentiment-api-design.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sentiment
+Group=sentiment
+WorkingDirectory=/opt/sentiment
+Environment="PYTHONPATH=/opt/sentiment:/opt/sentiment/src"
+Environment="SENTIMENT_MODEL_PATH=models/sentiment_model.joblib"
+EnvironmentFile=-/opt/sentiment/.env
+ExecStart=/opt/sentiment/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=3
+
+# Batas memori: model 8 MB, tapi pandas + upload bisa membengkak.
+MemoryMax=1200M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/sentiment
+
+[Install]
+WantedBy=multi-user.target
