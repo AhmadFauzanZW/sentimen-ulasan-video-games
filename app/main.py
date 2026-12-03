@@ -141,7 +141,13 @@ def create_app(model_path: Path | None = None) -> FastAPI:
         prediction = service.predict_frame(make_frame([payload.text], [payload.title or ""]))
         latency_ms = (time.perf_counter() - started) * 1000
 
-        body = service.response_for(prediction.labels[0], prediction.scores[0], latency_ms, wanted)
+        body = service.response_for(
+            prediction.labels[0],
+            prediction.scores[0],
+            latency_ms,
+            wanted,
+            unknown=prediction.unknown[0],
+        )
         return JSONResponse(content=body)
 
     # --------------------------------------------------------------- batch
@@ -209,6 +215,7 @@ def create_app(model_path: Path | None = None) -> FastAPI:
             annotated["label"] = prediction.labels
             annotated["score"] = prediction.scores
             annotated["threshold"] = service.threshold
+            annotated["unknown"] = prediction.unknown
             buffer = io.StringIO()
             annotated.to_csv(buffer, index=False)
             filename = _annotated_name(file.filename or "prediksi.csv")
@@ -248,6 +255,7 @@ def create_app(model_path: Path | None = None) -> FastAPI:
             text_column=chosen_text,
             title_column=chosen_title,
             truncated=loaded.truncated,
+            unknown=sum(1 for flag in prediction.unknown if flag),
         )
         return BatchPreviewResponse(
             model_name=service.name,

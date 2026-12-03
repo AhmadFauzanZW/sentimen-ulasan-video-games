@@ -47,6 +47,11 @@
   <section class="panel" id="panel-satu" role="tabpanel" aria-labelledby="tab-satu">
     <div class="panel__grid">
       <form class="sheet" id="form-satu" novalidate>
+        <p class="lang-note">
+          <strong>Pakai bahasa Inggris.</strong>
+          Model dilatih hanya pada ulasan berbahasa Inggris, jadi hanya di situ akurasinya
+          dijanjikan. Bahasa lain tetap boleh, tetapi hasilnya <em>tidak</em> dijamin.
+        </p>
         <div class="field">
           <label for="judul">Judul ulasan <span class="field__opt">opsional</span></label>
           <input type="text" id="judul" name="judul" maxlength="500" autocomplete="off"
@@ -56,8 +61,9 @@
 
         <div class="field">
           <label for="teks">Isi ulasan <span class="field__req">wajib</span></label>
-          <textarea id="teks" name="teks" rows="8" maxlength="20000" required
-                    placeholder="This game is an absolute masterpiece. The story kept me up until 3am."></textarea>
+          <textarea id="teks" name="teks" rows="6" maxlength="20000" required
+                    placeholder="This game is an absolute masterpiece. The story kept me up until 3am."
+                    lang="en" spellcheck="true"></textarea>
           <p class="hint"><span id="teks-count">0</span> karakter · dipotong pada 3.000 karakter pertama oleh model</p>
         </div>
 
@@ -110,6 +116,8 @@
             <div><dt>Latensi</dt><dd id="r-latency">—</dd></div>
           </dl>
 
+          <p class="notice" id="r-warning" hidden></p>
+
           <details class="json">
             <summary>Lihat respons JSON</summary>
             <pre id="r-json"></pre>
@@ -121,6 +129,12 @@
 
   <!-- --------------------------------------------------------- berkas -->
   <section class="panel" id="panel-berkas" role="tabpanel" aria-labelledby="tab-berkas" hidden>
+    <p class="lang-note">
+      <strong>Berkas harus berisi ulasan berbahasa Inggris.</strong>
+      Model dilatih hanya pada ulasan video game berbahasa Inggris. Berkas berbahasa lain tetap
+      diproses dan tidak ditolak, tetapi akurasinya <em>tidak</em> bisa dijanjikan; baris yang
+      tidak memuat satu kata pun yang dikenali model akan ditandai kolom <code>unknown</code>.
+    </p>
     <div class="drop" id="drop">
       <input type="file" id="file" accept=".csv,.tsv,.xlsx,.xlsm,.xls" hidden>
       <svg class="drop__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -163,6 +177,7 @@
         <div class="tally__item"><span class="tally__num" id="t-mean">0</span><span class="tally__lab">rata-rata skor</span></div>
       </div>
       <p class="batch-summary__note" id="batch-note"></p>
+      <p class="notice" id="t-warning" hidden></p>
     </div>
 
     <div class="table-wrap" id="table-wrap" hidden>

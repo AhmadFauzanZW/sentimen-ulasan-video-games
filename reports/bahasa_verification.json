@@ -1,0 +1,206 @@
+{
+  "base_rate": 0.7094,
+  "threshold": 0.34,
+  "summary": {
+    "EN": {
+      "benar": 6,
+      "total": 6,
+      "akurasi": 1.0,
+      "tak_dikenal": 0
+    },
+    "MIX": {
+      "benar": 7,
+      "total": 8,
+      "akurasi": 0.875,
+      "tak_dikenal": 0
+    },
+    "ID": {
+      "benar": 3,
+      "total": 6,
+      "akurasi": 0.5,
+      "tak_dikenal": 1
+    }
+  },
+  "rows": [
+    {
+      "lang": "EN",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.9982,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "One of the best games I have ever played. The story is gripping."
+    },
+    {
+      "lang": "EN",
+      "expected": "negatif",
+      "label": "negatif",
+      "score": 0.0,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Total waste of money. It crashes constantly and the story is boring."
+    },
+    {
+      "lang": "EN",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.9943,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "The soundtrack alone is worth the price. Combat feels responsive."
+    },
+    {
+      "lang": "EN",
+      "expected": "negatif",
+      "label": "negatif",
+      "score": 0.0,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Pay to win garbage. The microtransactions completely ruin the balance."
+    },
+    {
+      "lang": "EN",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.984,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "A masterpiece of world design, still finding new things after a hundred hours."
+    },
+    {
+      "lang": "EN",
+      "expected": "negatif",
+      "label": "negatif",
+      "score": 0.0021,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Constant stuttering even on a high-end machine. Optimization is a joke."
+    },
+    {
+      "lang": "MIX",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.9913,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Game ini seru banget, story-nya bagus dan soundtrack-nya keren. Recommended!"
+    },
+    {
+      "lang": "MIX",
+      "expected": "negatif",
+      "label": "negatif",
+      "score": 0.1722,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Game ini crash terus dan banyak bug. Update terakhir malah bikin makin parah."
+    },
+    {
+      "lang": "MIX",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.7244,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Graphics-nya bagus, gameplay smooth, dan quest-nya tidak membosankan."
+    },
+    {
+      "lang": "MIX",
+      "expected": "negatif",
+      "label": "negatif",
+      "score": 0.0001,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Boring dan repetitive. Grinding-nya terlalu panjang, aku refund."
+    },
+    {
+      "lang": "MIX",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.9993,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Worth every penny. Combat-nya enak dan world design-nya luar biasa."
+    },
+    {
+      "lang": "MIX",
+      "expected": "negatif",
+      "label": "negatif",
+      "score": 0.0096,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Pay to win. Microtransaction-nya parah dan balance-nya rusak."
+    },
+    {
+      "lang": "MIX",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.9996,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Salah satu game terbaik, story dan soundtrack-nya superb."
+    },
+    {
+      "lang": "MIX",
+      "expected": "negatif",
+      "label": "positif",
+      "score": 0.4115,
+      "match": false,
+      "tak_dikenal": false,
+      "text": "Optimization-nya jelek, frame drop terus di PC kencang."
+    },
+    {
+      "lang": "ID",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.599,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Luar biasa. Ceritanya bagus dan aku betah main sampai pagi."
+    },
+    {
+      "lang": "ID",
+      "expected": "negatif",
+      "label": "positif",
+      "score": 0.7094,
+      "match": false,
+      "tak_dikenal": true,
+      "text": "Sampah. Buang-buang uang, tidak sesuai ekspektasi sama sekali."
+    },
+    {
+      "lang": "ID",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.4796,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Mantap, seru, dan menyenangkan. Pantas dipuji banyak orang."
+    },
+    {
+      "lang": "ID",
+      "expected": "negatif",
+      "label": "positif",
+      "score": 0.4796,
+      "match": false,
+      "tak_dikenal": false,
+      "text": "Jelek. Mengecewakan, membosankan, dan penuh masalah."
+    },
+    {
+      "lang": "ID",
+      "expected": "positif",
+      "label": "positif",
+      "score": 0.4796,
+      "match": true,
+      "tak_dikenal": false,
+      "text": "Desainnya indah dan ceritanya menyentuh. Sangat memuaskan."
+    },
+    {
+      "lang": "ID",
+      "expected": "negatif",
+      "label": "positif",
+      "score": 0.7633,
+      "match": false,
+      "tak_dikenal": false,
+      "text": "Rusak dan tidak bisa dimainkan. Pengalaman yang buruk."
+    }
+  ]
+}

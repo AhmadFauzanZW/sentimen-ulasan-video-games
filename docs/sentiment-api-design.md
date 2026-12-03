@@ -170,6 +170,14 @@ Tidak ada keputusan yang ditunda. Dua hal sengaja dikeluarkan dari lingkup dan d
 
 ---
 
+## Cakupan bahasa (risiko yang terukur, bukan tersembunyi)
+
+Model dilatih **hanya pada ulasan berbahasa Inggris**. Uji `scripts/test_bahasa.py` pada 20 kalimat: Inggris **6/6**, campuran Indonesia+istilah game **7/8**, Indonesia murni **3/6**. Penyebabnya mekanis: teks tanpa satu kata pun dari kosakata training menghasilkan vektor TF-IDF nol, sehingga skornya selalu sama persis (`0,7094` = base rate) dan otomatis dilabeli positif.
+
+Keputusan: **permukaan API dan halaman melaporkan kondisi ini**, tidak menebak diam-diam. `warning` ada di `/predict`, `summary.unknown` di batch, kolom `unknown` di CSV, `.notice` di panel hasil, dan `.lang-note` ("Pakai bahasa Inggris") di atas formulir maupun area unggah. Bahasa lain tidak diblokir — pengguna tetap bebas memakainya, hanya saja akurasinya tidak dijanjikan. Ambang `0,34` sengaja tidak diubah untuk menutupi masalah ini — ambang disetel pada validation 2019 berbahasa Inggris, bukan pada teks Indonesia.
+
+Kalau kelak butuh bahasa Indonesia sungguhan, jalurnya adalah melatih ulang dengan korpus Indonesia, bukan menyetel ulang ambang. Itu di luar lingkup tugas ini.
+
 ## Open threads
 
 - **Bentuk payload contoh di slide kelas** (`Request case_B`) tidak terbaca dari tangkapan layar; nama field request kita (`text`, `title`) adalah keputusan sendiri, bukan salinan contoh dosen. Bila dosen menuntut nama field tertentu, itu penyesuaian kecil di skema Pydantic dan dokumentasi.

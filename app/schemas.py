@@ -55,6 +55,9 @@ class BatchSummary(BaseModel):
     text_column: str
     title_column: str | None = None
     truncated: bool = False
+    # Baris yang tidak memuat satu kata pun dari kosakata model (mis. teks
+    # Indonesia). Labelnya berasal dari base rate, bukan dari isi ulasan.
+    unknown: int = 0
 
 
 class BatchPreviewRow(BaseModel):

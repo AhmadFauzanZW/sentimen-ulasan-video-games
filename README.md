@@ -106,6 +106,30 @@ Uji kontrak API (33 pemeriksaan) terhadap server yang benar-benar berjalan:
 PYTHONPATH=".:src" ./.venv-export/Scripts/python.exe scripts/smoke_api.py --base http://127.0.0.1:8077
 ```
 
+### Bahasa masukan: baca ini sebelum menilai akurasi
+
+**Model ini hanya dilatih pada ulasan video game berbahasa Inggris** (dataset Amazon Reviews). Halaman demo menampilkan panduan ini di atas formulir dan di atas area unggah: **pakai bahasa Inggris**. Bahasa lain tetap diterima dan tidak diblokir, tetapi akurasinya tidak dijanjikan.
+
+Angka di bawah berasal dari `scripts/test_bahasa.py` (`reports/bahasa_verification.json`), bukan dugaan:
+
+| Jenis teks | Benar | Akurasi |
+|---|---|---|
+| Inggris (kontrol) | 6/6 | **100%** |
+| Campuran Indonesia + istilah game Inggris | 7/8 | **87,5%** |
+| Indonesia murni (tanpa istilah Inggris) | 3/6 | **50%** — setara tebakan |
+
+Penyebabnya bukan "kurang pintar", tapi mekanis. TF-IDF hanya menghitung kata yang ada di kosakata training. Kalau sebuah ulasan tidak memuat **satu kata pun** dari kosakata itu, seluruh fiturnya nol, sehingga model hanya menyisakan intercept-nya dan mengembalikan angka **yang sama persis untuk semua teks** (base rate = `0,7094`, karena 82% ulasan training berbintang 4-5). Karena 0,7094 > ambang 0,34, semua teks seperti itu otomatis dilabeli **positif**. Ulasan Indonesia berbunyi "sampah, buang-buang uang" pun keluar positif.
+
+Karena itu layanan **memberi tahu** alih-alih diam: bila tidak ada satu kata pun dikenali, respons `/predict` menyertakan
+
+```json
+"warning": "Tidak ada kata yang dikenali model pada teks ini. ..."
+```
+
+Batch melaporkan `summary.unknown` (jumlah baris seperti itu) dan menambahkan kolom `unknown` pada CSV yang diunduh. Di halaman, peringatan yang sama muncul di bawah panel hasil.
+
+**Saran praktis:** tulis ulasan dalam bahasa Inggris, atau bahasa Indonesia yang tetap memakai istilah game umum (`game`, `story`, `gameplay`, `graphics`, `crash`, `bug`, `soundtrack`, `boring`, `grinding`, `update`). Campuran seperti itu masih terbaca benar 87,5%. Kalau memang butuh klasifikasi Indonesia murni, model harus dilatih ulang dengan data berbahasa Indonesia — itu di luar cakupan tugas ini.
+
 ### Catatan soal `score`
 
 `score` adalah **P(positif)** dari `predict_proba`, skala 0-1, dan `label` ditentukan oleh ambang 0,34. Contoh di slide kelas menampilkan angka `3,0818`, yang lebih mirip margin keputusan mentah daripada probabilitas; keduanya benar secara teknis, tetapi README ini memakai probabilitas karena lebih mudah dibaca bersama ambang.

@@ -34,9 +34,20 @@ ALLOWED_FIELDS: tuple[str, ...] = (
     "threshold",
     "status",
     "latency_ms",
+    "warning",
 )
 
 KEY_COLUMNS = ("title", "text")
+
+# Pesan yang dikembalikan bila teks tidak memuat satu kata pun dari kosakata model.
+# Model dilatih pada ulasan berbahasa Inggris; teks di luar itu jatuh ke base rate
+# dan labelnya tidak mencerminkan isi ulasan.
+UNKNOWN_LANGUAGE_WARNING = (
+    "Tidak ada kata yang dikenali model pada teks ini. Model dilatih hanya pada "
+    "ulasan berbahasa Inggris, jadi label ini berasal dari proporsi kelas saat "
+    "training (base rate), bukan dari isi ulasan. Pakai teks berbahasa Inggris "
+    "atau campuran Indonesia-Inggris dengan istilah game yang umum."
+)
 
 
 def as_str(value: Any) -> str:
@@ -69,11 +80,26 @@ class Prediction:
     scores: list[float]
     seconds: float
     ms_per_row: float = field(default=0.0)
+    # Baris yang tidak memuat satu kata pun dari kosakata model. Label seperti
+    # ini berasal dari base rate, bukan dari isi teks.
+    unknown: list[bool] = field(default_factory=list)
 
     @classmethod
-    def build(cls, labels: list[str], scores: list[float], seconds: float) -> "Prediction":
+    def build(
+        cls,
+        labels: list[str],
+        scores: list[float],
+        seconds: float,
+        unknown: list[bool] | None = None,
+    ) -> "Prediction":
         per_row = (seconds / len(scores) * 1000) if scores else 0.0
-        return cls(labels=labels, scores=scores, seconds=seconds, ms_per_row=per_row)
+        return cls(
+            labels=labels,
+            scores=scores,
+            seconds=seconds,
+            ms_per_row=per_row,
+            unknown=unknown or [False] * len(scores),
+        )
 
 
 class SentimentService:
@@ -90,6 +116,12 @@ class SentimentService:
         self.validated_on = bundle.get("validated_on")
         self.artifact_path = Path(artifact_path)
 
+        # Skor yang keluar saat model tidak mengenali satu pun kata. Baris TF-IDF
+        # yang seluruhnya nol hanya menyisakan intercept, jadi setiap teks di luar
+        # kosakata (mis. bahasa Indonesia) mengembalikan angka yang sama persis.
+        blank = pd.DataFrame({"title": [""], "text": [""]})
+        self.base_rate = float(self.pipeline.predict_proba(blank)[:, 1][0])
+
     @property
     def name(self) -> str:
         return MODEL_NAME
@@ -103,7 +135,8 @@ class SentimentService:
         raw = [float(p) for p in proba]
         labels = [self.label_map[1] if p >= self.threshold else self.label_map[0] for p in raw]
         scores = [round(p, 6) for p in raw]
-        return Prediction.build(labels=labels, scores=scores, seconds=seconds)
+        unknown = [abs(p - self.base_rate) < 1e-9 for p in raw]
+        return Prediction.build(labels=labels, scores=scores, seconds=seconds, unknown=unknown)
 
     def response_for(
         self,
@@ -111,6 +144,7 @@ class SentimentService:
         score: float,
         latency_ms: float,
         fields: Sequence[str] | None = None,
+        unknown: bool = False,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model_name": MODEL_NAME,
@@ -121,6 +155,9 @@ class SentimentService:
             "status": "ok",
             "latency_ms": round(latency_ms, 3),
         }
+        if unknown:
+            # Jangan sembunyikan: label ini keluar dari base rate, bukan dari teks.
+            payload["warning"] = UNKNOWN_LANGUAGE_WARNING
         if not fields:
             return payload
-        return {name: payload[name] for name in fields}
+        return {name: payload[name] for name in fields if name in payload}

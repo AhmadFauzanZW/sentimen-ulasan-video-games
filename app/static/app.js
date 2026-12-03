@@ -138,6 +138,14 @@
       typeof body.latency_ms === "number" ? `${body.latency_ms.toFixed(1).replace(".", ",")} ms` : "—";
     $("r-json").textContent = JSON.stringify(body, null, 2);
 
+    const warning = $("r-warning");
+    if (body.warning) {
+      warning.textContent = body.warning;
+      warning.hidden = false;
+    } else {
+      warning.hidden = true;
+    }
+
     panel.dataset.state = body.label;
   }
 
@@ -316,6 +324,18 @@
       `Kolom teks: ${summary.text_column}` +
       (summary.title_column ? ` · kolom judul: ${summary.title_column}` : " · tanpa judul") +
       ` · ${result.latency_ms.toFixed(0)} ms untuk ${fmt.format(summary.rows)} baris.`;
+
+    const notice = $("t-warning");
+    if (summary.unknown > 0) {
+      notice.textContent =
+        `${fmt.format(summary.unknown)} dari ${fmt.format(summary.rows)} baris tidak memuat satu kata pun ` +
+        "yang dikenali model. Model dilatih hanya pada ulasan berbahasa Inggris, jadi baris tersebut " +
+        "diberi label dari proporsi kelas saat training, bukan dari isi ulasannya. " +
+        "Kolom 'unknown' pada CSV menandai baris mana saja.";
+      notice.hidden = false;
+    } else {
+      notice.hidden = true;
+    }
 
     const tbody = $("preview-body");
     tbody.innerHTML = "";
