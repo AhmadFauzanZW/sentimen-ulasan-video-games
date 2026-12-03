@@ -1,0 +1,14 @@
+# Dependensi layanan (runtime VPS 2 GB).
+# scikit-learn di-pin ke versi yang membuat artifact agar prediksi identik
+# (keputusan D4 di docs/sentiment-api-design.md).
+scikit-learn==1.7.2
+joblib==1.6.0
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.1
+pyarrow==26.0.1
+fastapi==0.121.2
+uvicorn[standard]==0.41.0
+python-multipart==0.0.20
+openpyxl==3.1.5
+pydantic==2.12.4

@@ -1,0 +1,27 @@
+{
+  "checked_rows": 5000,
+  "split": "validation 2019 (rating 3 dibuang)",
+  "seed": 42,
+  "label_agreement": 1.0,
+  "label_mismatches": 0,
+  "max_probability_delta": 0.0,
+  "threshold": {
+    "pkl": 0.34,
+    "joblib": 0.34
+  },
+  "model_version": {
+    "pkl": "v1",
+    "joblib": "v1"
+  },
+  "sklearn": {
+    "pkl_trained_with": "1.7.2",
+    "joblib_exported_with": "1.7.2"
+  },
+  "timing": {
+    "pkl_load_s": 5.61,
+    "joblib_load_s": 3.272,
+    "pkl_predict_s": 0.5149,
+    "joblib_predict_s": 0.4963,
+    "ms_per_row": 0.099
+  }
+}
