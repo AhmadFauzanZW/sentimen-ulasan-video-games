@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Sentimen Ulasan Video Games — Kasus B MLOps",
-    "description": "Koleksi uji untuk API sentimen (TF-IDF + Logistic Regression). Semua endpoint prediksi memerlukan header `x-api-key`.\n\nUrutan yang disarankan: Health → Predict (positif) → Predict (negatif) → Predict (fields) → Predict tanpa kunci (401) → Batch pratinjau → Batch unduhan CSV.",
+    "description": "Koleksi uji untuk API sentimen (TF-IDF + Logistic Regression). Semua endpoint prediksi memerlukan header `x-api-key`.\n\n**Gunakan teks berbahasa Inggris.** Model dilatih hanya pada ulasan video game berbahasa Inggris; bahasa lain tetap diterima tetapi akurasinya tidak dijanjikan (hasil uji: Inggris 100%, campuran 87,5%, Indonesia murni 50%). Bila tidak ada satu kata pun dikenali, respons menyertakan field `warning`.\n\nUrutan yang disarankan: Health → Predict (positif) → Predict (negatif) → Predict (fields) → Predict tanpa kunci (401) → Batch pratinjau → Batch unduhan CSV.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

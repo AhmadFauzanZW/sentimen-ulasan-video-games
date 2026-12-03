@@ -106,7 +106,7 @@ body {
 .masthead__inner {
   max-width: 78rem;
   margin: 0 auto;
-  padding: clamp(1.75rem, 0.8rem + 3vw, 3rem) clamp(1.25rem, 4vw, 3rem) clamp(1.5rem, 0.9rem + 1.6vw, 2.25rem);
+  padding: clamp(1.5rem, 0.7rem + 2.2vw, 2.25rem) clamp(1.25rem, 4vw, 3rem) clamp(1.25rem, 0.8rem + 1.2vw, 1.75rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--gap-section);
@@ -134,7 +134,7 @@ body {
   margin: 0;
   color: var(--ink-soft);
   font-size: var(--step-0);
-  line-height: 1.55;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
@@ -306,7 +306,7 @@ input[type="text"], textarea, select {
 }
 
 textarea {
-  min-height: 9rem;
+  min-height: 7.5rem;
   resize: vertical;
   line-height: 1.6;
 }
@@ -571,6 +571,21 @@ input::placeholder, textarea::placeholder { color: #8d8371; }
 /* 'positif' di kalimat bantuan adalah nama kelas, bukan status hasil:
    warnanya tetap netral agar tidak bertabrakan dengan verdict. */
 .scale__caption strong { color: var(--ink-soft); font-weight: 600; }
+
+/* panduan bahasa di atas formulir: terlihat sebelum mengetik, bukan setelah salah */
+.lang-note {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 2px solid var(--warn);
+  background: var(--warn-tint);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  border-radius: 0 3px 3px 0;
+  text-wrap: pretty;
+}
+.lang-note strong { color: var(--ink); font-weight: 600; }
+.lang-note em { font-style: italic; color: var(--ink); }
 
 /* pemberitahuan hasil yang tidak bisa dipercaya (teks di luar kosakata model) */
 .notice {

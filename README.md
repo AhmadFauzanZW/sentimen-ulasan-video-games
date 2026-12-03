@@ -108,7 +108,9 @@ PYTHONPATH=".:src" ./.venv-export/Scripts/python.exe scripts/smoke_api.py --base
 
 ### Bahasa masukan: baca ini sebelum menilai akurasi
 
-**Model ini hanya dilatih pada ulasan video game berbahasa Inggris** (dataset Amazon Reviews). Untuk teks berbahasa Indonesia, hasilnya tidak bisa dipercaya — dan saya mengujinya, bukan menduga (`scripts/test_bahasa.py`, laporan `reports/bahasa_verification.json`):
+**Model ini hanya dilatih pada ulasan video game berbahasa Inggris** (dataset Amazon Reviews). Halaman demo menampilkan panduan ini di atas formulir dan di atas area unggah: **pakai bahasa Inggris**. Bahasa lain tetap diterima dan tidak diblokir, tetapi akurasinya tidak dijanjikan.
+
+Angka di bawah berasal dari `scripts/test_bahasa.py` (`reports/bahasa_verification.json`), bukan dugaan:
 
 | Jenis teks | Benar | Akurasi |
 |---|---|---|
@@ -118,7 +120,7 @@ PYTHONPATH=".:src" ./.venv-export/Scripts/python.exe scripts/smoke_api.py --base
 
 Penyebabnya bukan "kurang pintar", tapi mekanis. TF-IDF hanya menghitung kata yang ada di kosakata training. Kalau sebuah ulasan tidak memuat **satu kata pun** dari kosakata itu, seluruh fiturnya nol, sehingga model hanya menyisakan intercept-nya dan mengembalikan angka **yang sama persis untuk semua teks** (base rate = `0,7094`, karena 82% ulasan training berbintang 4-5). Karena 0,7094 > ambang 0,34, semua teks seperti itu otomatis dilabeli **positif**. Ulasan Indonesia berbunyi "sampah, buang-buang uang" pun keluar positif.
 
-Karena itu layanan sekarang **memberi tahu** alih-alih diam: bila tidak ada satu kata pun dikenali, respons `/predict` menyertakan
+Karena itu layanan **memberi tahu** alih-alih diam: bila tidak ada satu kata pun dikenali, respons `/predict` menyertakan
 
 ```json
 "warning": "Tidak ada kata yang dikenali model pada teks ini. ..."

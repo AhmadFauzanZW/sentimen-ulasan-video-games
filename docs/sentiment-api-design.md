@@ -174,7 +174,7 @@ Tidak ada keputusan yang ditunda. Dua hal sengaja dikeluarkan dari lingkup dan d
 
 Model dilatih **hanya pada ulasan berbahasa Inggris**. Uji `scripts/test_bahasa.py` pada 20 kalimat: Inggris **6/6**, campuran Indonesia+istilah game **7/8**, Indonesia murni **3/6**. Penyebabnya mekanis: teks tanpa satu kata pun dari kosakata training menghasilkan vektor TF-IDF nol, sehingga skornya selalu sama persis (`0,7094` = base rate) dan otomatis dilabeli positif.
 
-Keputusan: **permukaan API melaporkan kondisi ini**, tidak menebak diam-diam. `warning` ada di `/predict`, `summary.unknown` di batch, kolom `unknown` di CSV, dan `.notice` di halaman. Ambang `0,34` sengaja tidak diubah untuk menutupi masalah ini — ambang disetel pada validation 2019 berbahasa Inggris, bukan pada teks Indonesia.
+Keputusan: **permukaan API dan halaman melaporkan kondisi ini**, tidak menebak diam-diam. `warning` ada di `/predict`, `summary.unknown` di batch, kolom `unknown` di CSV, `.notice` di panel hasil, dan `.lang-note` ("Pakai bahasa Inggris") di atas formulir maupun area unggah. Bahasa lain tidak diblokir — pengguna tetap bebas memakainya, hanya saja akurasinya tidak dijanjikan. Ambang `0,34` sengaja tidak diubah untuk menutupi masalah ini — ambang disetel pada validation 2019 berbahasa Inggris, bukan pada teks Indonesia.
 
 Kalau kelak butuh bahasa Indonesia sungguhan, jalurnya adalah melatih ulang dengan korpus Indonesia, bukan menyetel ulang ambang. Itu di luar lingkup tugas ini.
 
