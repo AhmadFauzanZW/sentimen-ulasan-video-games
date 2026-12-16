@@ -203,6 +203,12 @@ internal lebih bersih jika alias benar.
   `MLFLOW_AUTH_ADMIN_USERNAME` / `MLFLOW_AUTH_ADMIN_PASSWORD` (default
   `basic_auth.ini`: `default_permission = READ`, `database_uri = sqlite:///basic_auth.db`);
   `/health`, `/static`, `/favicon.ico` unprotected.
+- Basic-auth juga **wajib** punya `MLFLOW_FLASK_SERVER_SECRET_KEY` (CSRF). Tanpa itu
+  `mlflow server` keluar dengan `MlflowException: A static secret key needs to be set
+  for CSRF protection` → container crash-loop → Traefik `404 page not found`, sementara
+  password admin kosong tetap ditolak (`_validate_bootstrap_admin_password`). Compose
+  mengisinya dari `MLFLOW_AUTH_ADMIN_PASSWORD` bila `MLFLOW_FLASK_SERVER_SECRET_KEY`
+  tidak di-set.
 - Basic-auth membutuhkan `Flask-WTF<2` (`pyproject.toml` extra `auth`;
   `mlflow/server/auth/__init__.py` mengimpor `flask_wtf.csrf`). Image
   `ghcr.io/mlflow/mlflow` hanya `pip install mlflow==$VERSION`, jadi wrapper

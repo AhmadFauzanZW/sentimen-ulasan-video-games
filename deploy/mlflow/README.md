@@ -31,6 +31,7 @@ keputusan D4 dan D5 di repo layanan):
 | Perubahan | Alasan |
 |---|---|
 | `--app-name basic-auth` + `pip install ... "Flask-WTF<2"` di wrapper | Login wajib untuk UI/API MLflow; admin di-bootstrap dari `MLFLOW_AUTH_ADMIN_USERNAME` / `MLFLOW_AUTH_ADMIN_PASSWORD`. Image `mlflow` belum memuat Flask-WTF, jadi dipasang di wrapper yang sama dengan driver Postgres/S3 |
+| `MLFLOW_FLASK_SERVER_SECRET_KEY: ${MLFLOW_FLASK_SERVER_SECRET_KEY:-${MLFLOW_AUTH_ADMIN_PASSWORD}}` | **Wajib**: basic-auth menolak start tanpa secret key CSRF ("A static secret key needs to be set for CSRF protection"). Tanpanya container crash-loop dan Traefik membalas **404 page not found**. Default-nya diturunkan dari password admin supaya tidak perlu variabel panel baru; set `MLFLOW_FLASK_SERVER_SECRET_KEY` sendiri kalau ingin kunci terpisah |
 | `MLFLOW_SERVER_ALLOWED_HOSTS` di-append `,mlflow,mlflow:5000` di file | Layanan predict mengirim trace ke `http://mlflow:5000` di `dokploy-network`; Host header-nya `mlflow:5000` (pencocokan exact di MLflow) |
 
 Catatan:

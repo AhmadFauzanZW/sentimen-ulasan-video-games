@@ -75,6 +75,9 @@ services:
       # selama basic_auth.db (SQLite di dalam container) masih kosong.
       MLFLOW_AUTH_ADMIN_USERNAME: ${MLFLOW_AUTH_ADMIN_USERNAME:-admin}
       MLFLOW_AUTH_ADMIN_PASSWORD: ${MLFLOW_AUTH_ADMIN_PASSWORD}
+      # Wajib untuk basic-auth (CSRF); tanpa ini server crash-loop -> Traefik 404.
+      # Default diturunkan dari password admin, jadi tidak perlu variabel panel baru.
+      MLFLOW_FLASK_SERVER_SECRET_KEY: ${MLFLOW_FLASK_SERVER_SECRET_KEY:-${MLFLOW_AUTH_ADMIN_PASSWORD}}
       # Matikan job runner + periodic task GenAI (tidak dipakai tracking klasik).
       MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
       MLFLOW_SERVER_JOB_ENABLE_PERIODIC_TASKS: "false"
