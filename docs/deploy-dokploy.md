@@ -97,10 +97,13 @@ MLFLOW_TRACKING_PASSWORD=<sama dengan MLFLOW_AUTH_ADMIN_PASSWORD di stack mlflow
 MLFLOW_EXPERIMENT_NAME=sentiment-predict
 ```
 
-`MLFLOW_TRACKING_URI` memakai nama host internal `mlflow` di `dokploy-network`
-(Host header `mlflow:5000` sudah diizinkan di `deploy/mlflow/docker-compose.yaml`).
-Kalau dari Open Terminal container predict `getent hosts mlflow` tidak
-menghasilkan apa-apa, ganti ke `https://mlflow.chronaxis.site`.
+`MLFLOW_TRACKING_URI` memakai nama **service compose** `mlflow` di
+`dokploy-network` (Host header `mlflow:5000` sudah diizinkan di
+`deploy/mlflow/docker-compose.yaml`). Jangan pakai nama resource Dokploy seperti
+`mlops-mlflow-fg014b` — itu bukan nama DNS dan gagal dengan
+`Name or service not known`. Kalau `getent hosts mlflow` dari Open Terminal
+container predict tidak menghasilkan apa-apa, pakai URL publik
+`https://mlflow.chronaxis.site` (tidak perlu ubah apa pun di sisi MLflow).
 
 Simpan, lalu klik **Deploy**. Pantau tab **Deployments** sampai hijau.
 
