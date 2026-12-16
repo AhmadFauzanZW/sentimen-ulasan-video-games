@@ -121,6 +121,7 @@ def create_app(model_path: Path | None = None) -> FastAPI:
             "threshold": service.threshold,
             "validation_macro_f1": service.validation_macro_f1,
             "artifact": service.artifact_path.name,
+            "tracing": app.state.tracker.status(),
         }
 
     @app.get("/ui/config", tags=["meta"], summary="Konfigurasi untuk halaman demo")

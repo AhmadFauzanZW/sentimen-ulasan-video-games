@@ -76,6 +76,8 @@ class Tracker:
         self._experiment = ""
         self._experiment_ready = False
         self._last_experiment_attempt = 0.0
+        self._uri = ""
+        self._last_error = ""
 
         uri = os.environ.get("MLFLOW_TRACKING_URI", "").strip()
         if not uri:
@@ -101,6 +103,7 @@ class Tracker:
             logger.warning("MLflow tracing nonaktif: tracking URI ditolak (%s).", exc)
             return
 
+        self._uri = uri
         self._mlflow = mlflow
         self._experiment = os.environ.get("MLFLOW_EXPERIMENT_NAME", "").strip() or DEFAULT_EXPERIMENT
         self._ensure_experiment()
@@ -108,6 +111,16 @@ class Tracker:
     @property
     def enabled(self) -> bool:
         return self._mlflow is not None
+
+    def status(self) -> dict[str, Any]:
+        """Ringkasan untuk /health: apakah trace benar-benar terkirim."""
+        return {
+            "enabled": self.enabled,
+            "tracking_uri": self._uri,
+            "experiment": self._experiment,
+            "experiment_ready": self._experiment_ready,
+            "last_error": self._last_error,
+        }
 
     def _ensure_experiment(self) -> None:
         """Pastikan experiment aktif; gagal tidak pernah menggagalkan request."""
@@ -120,7 +133,9 @@ class Tracker:
         try:
             self._mlflow.set_experiment(self._experiment)
             self._experiment_ready = True
+            self._last_error = ""
         except Exception as exc:  # noqa: BLE001
+            self._last_error = f"{type(exc).__name__}: {exc}"[:500]
             logger.warning(
                 "MLflow: experiment '%s' belum bisa diakses (%s); trace dilewati sementara.",
                 self._experiment, exc,
@@ -143,6 +158,7 @@ class Tracker:
             context = self._mlflow.start_span(name=name)
             live = context.__enter__()
         except Exception as exc:  # noqa: BLE001
+            self._last_error = f"span {name}: {type(exc).__name__}: {exc}"[:500]
             logger.warning("MLflow: span '%s' gagal dibuka (%s).", name, exc)
             yield _NoopSpan()
             return
@@ -158,5 +174,7 @@ class Tracker:
         else:
             try:
                 context.__exit__(None, None, None)
+                self._last_error = ""
             except Exception as exc:  # noqa: BLE001
+                self._last_error = f"span {name}: {type(exc).__name__}: {exc}"[:500]
                 logger.warning("MLflow: span '%s' gagal dikirim (%s).", name, exc)

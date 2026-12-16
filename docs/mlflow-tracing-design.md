@@ -215,6 +215,16 @@ internal lebih bersih jika alias benar.
   compose ikut memasang `Flask-WTF<2>`. Server tetap uvicorn dengan app factory
   + `--workers 1`; admin di-bootstrap sebelum worker di-spawn
   (`mlflow/server/__init__.py`: `_find_app`, `_bootstrap_basic_auth`).
+- **Terbukti end-to-end di lokal (2026-12-16)**: server MLflow 3.18.0 basic-auth
+  (`--workers 1`, SQLite) + layanan predict dengan `mlflow-tracing==3.18.1` →
+  `POST /predict` dan `POST /predict/batch` menghasilkan trace `predict` /
+  `predict_batch` berstatus OK di experiment `sentiment-predict`, dengan
+  `mlflow.traceInputs` / `mlflow.traceOutputs` terisi. Kredensial salah → trace
+  tidak terkirim, `/health.tracing.last_error` memuat `401 != 200`, dan `/predict`
+  tetap 200 (fail-open terbukti).
+- **Aturan password**: basic-auth menolak password admin < 12 karakter
+  (`_validate_password`: "Password must be at least 12 characters"). Ini muncul
+  sebagai crash-loop yang sama seperti secret key kosong.
 - Uji fail-open lokal (MLflow tidak bisa dihubungi): `Tracker()` selesai ±2,2 detik
   dan pemanggilan span 0,00 detik. Sebelum timeout/retry dipendekkan, `set_experiment`
   menggantung >120 detik karena default MLflow `MLFLOW_HTTP_REQUEST_TIMEOUT=120`

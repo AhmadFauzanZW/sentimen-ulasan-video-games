@@ -15,4 +15,4 @@ pydantic==2.12.4
 # SDK tracing saja (tanpa server/UI/registry); jangan co-install dengan paket
 # `mlflow` penuh. Versi disamakan dengan server MLflow 3.18.0 (lihat
 # docs/mlflow-tracing-design.md).
-mlflow-tracing==3.18.0
+mlflow-tracing==3.18.1

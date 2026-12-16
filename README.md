@@ -108,13 +108,17 @@ Setiap `/predict` dan `/predict/batch` mengirim satu *trace* ke MLflow
 dan `predict_batch`) berisi input dan output model. Desain dan keputusan
 lengkapnya ada di `docs/mlflow-tracing-design.md`.
 
-- SDK: `mlflow-tracing==3.18.0` di `requirements-deploy.txt` (hanya tracing,
-  disamakan dengan server 3.18.0; jangan co-install dengan paket `mlflow` penuh).
+- SDK: `mlflow-tracing==3.18.1` di `requirements-deploy.txt` (hanya tracing,
+  disamakan dengan server; jangan co-install dengan paket `mlflow` penuh).
 - Aktivasi lewat env (lihat `.env.example`): `MLFLOW_TRACKING_URI`,
   `MLFLOW_TRACKING_USERNAME`, `MLFLOW_TRACKING_PASSWORD`,
   `MLFLOW_EXPERIMENT_NAME`. Tanpa `MLFLOW_TRACKING_URI`, tracing no-op.
 - Fail-open + async: kalau MLflow mati, prediksi tetap 200; kegagalan hanya
   muncul sebagai warning di log layanan. Bentuk respons API tidak berubah.
+- Cek status: `GET /health` punya blok `tracing` (`enabled`, `tracking_uri`,
+  `experiment`, `experiment_ready`, `last_error`). `experiment_ready: false` +
+  `last_error` 401 = kredensial salah; `enabled: false` = `MLFLOW_TRACKING_URI`
+  kosong atau SDK tidak terpasang.
 - Di Dokploy, layanan predict memakai `MLFLOW_TRACKING_URI=http://mlflow:5000`
   (internal `dokploy-network`). Kalau nama host itu tidak ter-resolve dari
   container predict, ganti ke `https://mlflow.chronaxis.site` (fallback desain
