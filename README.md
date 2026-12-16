@@ -101,6 +101,25 @@ Kunci statis diambil dari `SENTIMENT_API_KEY` (default `kelas-mlops-2026`). Hala
 
 Batas layanan: **5.000 baris** dan **25 MB** per berkas. Berkas yang lebih besar ditolak dengan pesan yang menyebut jumlah baris sebenarnya, bukan dipotong diam-diam.
 
+### Tracking ke MLflow
+
+Setiap `/predict` dan `/predict/batch` mengirim satu *trace* ke MLflow
+(`https://mlflow.chronaxis.site`, experiment `sentiment-predict`: span `predict`
+dan `predict_batch`) berisi input dan output model. Desain dan keputusan
+lengkapnya ada di `docs/mlflow-tracing-design.md`.
+
+- SDK: `mlflow-tracing==3.18.0` di `requirements-deploy.txt` (hanya tracing,
+  disamakan dengan server 3.18.0; jangan co-install dengan paket `mlflow` penuh).
+- Aktivasi lewat env (lihat `.env.example`): `MLFLOW_TRACKING_URI`,
+  `MLFLOW_TRACKING_USERNAME`, `MLFLOW_TRACKING_PASSWORD`,
+  `MLFLOW_EXPERIMENT_NAME`. Tanpa `MLFLOW_TRACKING_URI`, tracing no-op.
+- Fail-open + async: kalau MLflow mati, prediksi tetap 200; kegagalan hanya
+  muncul sebagai warning di log layanan. Bentuk respons API tidak berubah.
+- Di Dokploy, layanan predict memakai `MLFLOW_TRACKING_URI=http://mlflow:5000`
+  (internal `dokploy-network`). Kalau nama host itu tidak ter-resolve dari
+  container predict, ganti ke `https://mlflow.chronaxis.site` (fallback desain
+  D5). Stack MLflow-nya ada di `deploy/mlflow/`.
+
 Uji kontrak API (33 pemeriksaan) terhadap server yang benar-benar berjalan:
 ```bash
 PYTHONPATH=".:src" ./.venv-export/Scripts/python.exe scripts/smoke_api.py --base http://127.0.0.1:8077

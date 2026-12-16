@@ -87,6 +87,21 @@ ke setiap pengunjung halaman, dan halaman akan mengisinya otomatis. Dengan `0`,
 halaman meminta pengguna mengetik kunci sendiri — perilaku yang benar untuk
 domain publik.
 
+Opsional — pencatatan trace ke MLflow (lihat `docs/mlflow-tracing-design.md`).
+Tanpa variabel ini layanan tetap jalan normal (tracing no-op):
+
+```env
+MLFLOW_TRACKING_URI=http://mlflow:5000
+MLFLOW_TRACKING_USERNAME=admin
+MLFLOW_TRACKING_PASSWORD=<sama dengan MLFLOW_AUTH_ADMIN_PASSWORD di stack mlflow>
+MLFLOW_EXPERIMENT_NAME=sentiment-predict
+```
+
+`MLFLOW_TRACKING_URI` memakai nama host internal `mlflow` di `dokploy-network`
+(Host header `mlflow:5000` sudah diizinkan di `deploy/mlflow/docker-compose.yaml`).
+Kalau dari Open Terminal container predict `getent hosts mlflow` tidak
+menghasilkan apa-apa, ganti ke `https://mlflow.chronaxis.site`.
+
 Simpan, lalu klik **Deploy**. Pantau tab **Deployments** sampai hijau.
 
 ---

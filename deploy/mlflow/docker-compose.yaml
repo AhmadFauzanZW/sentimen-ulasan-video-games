@@ -1,0 +1,115 @@
+# MLflow tracking server — stack slim untuk Dokploy (Raw Compose).
+#
+# Diambil dari konfigurasi aktif di Dokploy (mlops-mlflow) lalu dirampingkan
+# karena memakan 2,48 GiB RAM di VPS. Tiga sumber pemborosan yang dimatikan:
+#   1. `--workers 1` — MLflow 3.x menjalankan uvicorn dengan default 4 worker
+#      (mlflow/server/__init__.py: `workers or 4`); tiap worker proses Python
+#      penuh. Satu worker cukup untuk tracking kelas/demo.
+#   2. MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false (+ PERIODIC_TASKS=false) —
+#      mematikan job runner GenAI (online scoring, trace archival, issue
+#      detection) yang tidak dipakai untuk tracking training klasik.
+#   3. Batas memori per container supaya MLflow tidak menelan RAM service predict.
+# Postgres ikut di-tuning untuk instance kecil (shared_buffers 32MB, 20 koneksi).
+#
+# Nilai ${...} tetap diisi dari tab Environment Dokploy. Dua variabel baru untuk
+# basic-auth: MLFLOW_AUTH_ADMIN_USERNAME (default `admin`) dan
+# MLFLOW_AUTH_ADMIN_PASSWORD (wajib diisi). Host internal `mlflow` ditambahkan
+# langsung di file ini (tidak perlu diubah di panel).
+
+volumes:
+  pgdata:
+
+services:
+  postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGPORT: ${PGPORT}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=20
+      - -c
+      - work_mem=2MB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -p ${PGPORT}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - default
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:${MLFLOW_VERSION}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MLFLOW_BACKEND_STORE_URI: ${MLFLOW_BACKEND_STORE_URI}
+      MLFLOW_S3_ENDPOINT_URL: ${MLFLOW_S3_ENDPOINT_URL}
+      MLFLOW_ARTIFACTS_DESTINATION: ${MLFLOW_ARTIFACTS_DESTINATION}
+      MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE: path
+      MLFLOW_S3_IGNORE_TLS: "false"
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION}
+      MLFLOW_HOST: ${MLFLOW_HOST}
+      MLFLOW_PORT: ${MLFLOW_PORT}
+      # Layanan predict mengirim trace lewat http://mlflow:5000 (dokploy-network),
+      # jadi Host header internal itu ikut diizinkan (Q5-B).
+      MLFLOW_SERVER_ALLOWED_HOSTS: "${MLFLOW_SERVER_ALLOWED_HOSTS},mlflow,mlflow:5000"
+      MLFLOW_SERVER_CORS_ALLOWED_ORIGINS: ${MLFLOW_SERVER_CORS_ALLOWED_ORIGINS}
+      # Basic-auth (Q4-A): login wajib untuk UI/API. Admin di-bootstrap dari env
+      # selama basic_auth.db (SQLite di dalam container) masih kosong.
+      MLFLOW_AUTH_ADMIN_USERNAME: ${MLFLOW_AUTH_ADMIN_USERNAME:-admin}
+      MLFLOW_AUTH_ADMIN_PASSWORD: ${MLFLOW_AUTH_ADMIN_PASSWORD}
+      # Matikan job runner + periodic task GenAI (tidak dipakai tracking klasik).
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+      MLFLOW_SERVER_JOB_ENABLE_PERIODIC_TASKS: "false"
+    command:
+      - /bin/bash
+      - -c
+      - |
+        pip install --no-cache-dir "psycopg[binary]" psycopg2-binary boto3 "Flask-WTF<2"
+        exec mlflow server \
+          --backend-store-uri "${MLFLOW_BACKEND_STORE_URI}" \
+          --artifacts-destination "${MLFLOW_ARTIFACTS_DESTINATION}" \
+          --serve-artifacts \
+          --host "${MLFLOW_HOST}" \
+          --port "${MLFLOW_PORT}" \
+          --workers 1 \
+          --app-name basic-auth
+    deploy:
+      resources:
+        limits:
+          memory: 900M
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:${MLFLOW_PORT}/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks:
+      - default
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true

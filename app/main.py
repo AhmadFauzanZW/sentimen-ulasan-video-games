@@ -30,12 +30,25 @@ from app.schemas import (
     PredictRequest,
     PredictResponse,
 )
+from app.tracking import Tracker
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL = ROOT / "models" / "sentiment_model.joblib"
 STATIC_DIR = ROOT / "app" / "static"
 PREVIEW_LIMIT = 50
 PREVIEW_CHARS = 220
+# Jumlah baris contoh yang dibawa ke trace batch (D1 di docs/mlflow-tracing-design.md).
+TRACE_SAMPLE_ROWS = 10
+TRACE_OUTPUT_FIELDS = (
+    "model_name",
+    "model_version",
+    "label",
+    "score",
+    "threshold",
+    "latency_ms",
+    "status",
+    "warning",
+)
 
 API_KEY = os.environ.get("SENTIMENT_API_KEY", "kelas-mlops-2026")
 API_KEY_HEADER = "x-api-key"
@@ -62,6 +75,8 @@ def create_app(model_path: Path | None = None) -> FastAPI:
     # membuka halaman, sehingga UI tidak perlu state cold start (Q11-D).
     service = SentimentService(artifact)
     app.state.service = service
+    tracker = Tracker()
+    app.state.tracker = tracker
 
     # ---------------------------------------------------------------- auth
     def require_key(x_api_key: Annotated[str | None, Header(alias=API_KEY_HEADER)] = None) -> None:
@@ -144,16 +159,33 @@ def create_app(model_path: Path | None = None) -> FastAPI:
         wanted = parse_fields(fields)
 
         started = time.perf_counter()
-        prediction = service.predict_frame(make_frame([payload.text], [payload.title or ""]))
-        latency_ms = (time.perf_counter() - started) * 1000
+        with tracker.span("predict") as span:
+            span.set_inputs({"text": payload.text, "title": payload.title or ""})
+            prediction = service.predict_frame(make_frame([payload.text], [payload.title or ""]))
+            latency_ms = (time.perf_counter() - started) * 1000
 
-        body = service.response_for(
-            prediction.labels[0],
-            prediction.scores[0],
-            latency_ms,
-            wanted,
-            unknown=prediction.unknown[0],
-        )
+            full_body = service.response_for(
+                prediction.labels[0],
+                prediction.scores[0],
+                latency_ms,
+                None,
+                unknown=prediction.unknown[0],
+            )
+            body = {name: full_body[name] for name in wanted if name in full_body} if wanted else full_body
+
+            span.set_outputs({name: full_body[name] for name in TRACE_OUTPUT_FIELDS if name in full_body})
+            span.set_attributes(
+                {
+                    "endpoint": "/predict",
+                    "model_name": service.name,
+                    "model_version": service.version,
+                    "threshold": service.threshold,
+                    "latency_ms": round(latency_ms, 3),
+                    "unknown": prediction.unknown[0],
+                    "requested_fields": ",".join(wanted) if wanted else "full",
+                    "status": "ok",
+                }
+            )
         return JSONResponse(content=body)
 
     # --------------------------------------------------------------- batch
@@ -212,66 +244,107 @@ def create_app(model_path: Path | None = None) -> FastAPI:
             )
 
         frame = frame_for_columns(loaded, chosen_text, chosen_title)
-        started = time.perf_counter()
-        prediction = service.predict_frame(frame)
-        elapsed_ms = (time.perf_counter() - started) * 1000
-
-        if fmt == "csv":
-            annotated = loaded.frame.copy()
-            annotated["label"] = prediction.labels
-            annotated["score"] = prediction.scores
-            annotated["threshold"] = service.threshold
-            annotated["unknown"] = prediction.unknown
-            buffer = io.StringIO()
-            annotated.to_csv(buffer, index=False)
-            filename = _annotated_name(file.filename or "prediksi.csv")
-            return StreamingResponse(
-                iter([buffer.getvalue()]),
-                media_type="text/csv; charset=utf-8",
-                headers={
-                    "Content-Disposition": f'attachment; filename="{filename}"',
-                    "X-Rows-Predicted": str(len(prediction.labels)),
-                },
+        with tracker.span("predict_batch") as span:
+            span.set_inputs(
+                {
+                    "filename": file.filename or "",
+                    "format": fmt,
+                    "text_column": chosen_text,
+                    "title_column": chosen_title,
+                    "rows": len(frame),
+                    "truncated": loaded.truncated,
+                    "sample": [
+                        {
+                            "row": index + 1,
+                            "title": _snippet(frame.iloc[index]["title"]),
+                            "text": _snippet(frame.iloc[index]["text"]),
+                        }
+                        for index in range(min(TRACE_SAMPLE_ROWS, len(frame)))
+                    ],
+                }
             )
 
-        shown = min(PREVIEW_LIMIT, len(prediction.labels))
-        preview: list[BatchPreviewRow] = []
-        for index in range(shown):
-            title_value = frame.iloc[index]["title"]
-            title_text = "" if title_value is None else str(title_value).strip()
-            label_value: Literal["positif", "negatif"] = (
-                "positif" if prediction.labels[index] == "positif" else "negatif"
-            )
-            preview.append(
-                BatchPreviewRow(
-                    row=index + 1,
-                    title=title_text or None,
-                    text=_snippet(frame.iloc[index]["text"]),
-                    label=label_value,
-                    score=prediction.scores[index],
-                    threshold=service.threshold,
+            started = time.perf_counter()
+            prediction = service.predict_frame(frame)
+            elapsed_ms = (time.perf_counter() - started) * 1000
+
+            shown = min(PREVIEW_LIMIT, len(prediction.labels))
+            preview: list[BatchPreviewRow] = []
+            for index in range(shown):
+                title_value = frame.iloc[index]["title"]
+                title_text = "" if title_value is None else str(title_value).strip()
+                label_value: Literal["positif", "negatif"] = (
+                    "positif" if prediction.labels[index] == "positif" else "negatif"
                 )
+                preview.append(
+                    BatchPreviewRow(
+                        row=index + 1,
+                        title=title_text or None,
+                        text=_snippet(frame.iloc[index]["text"]),
+                        label=label_value,
+                        score=prediction.scores[index],
+                        threshold=service.threshold,
+                    )
+                )
+            positif = sum(1 for label in prediction.labels if label == "positif")
+            summary = BatchSummary(
+                rows=len(prediction.labels),
+                positif=positif,
+                negatif=len(prediction.labels) - positif,
+                mean_score=round(sum(prediction.scores) / len(prediction.scores), 6),
+                text_column=chosen_text,
+                title_column=chosen_title,
+                truncated=loaded.truncated,
+                unknown=sum(1 for flag in prediction.unknown if flag),
             )
-        positif = sum(1 for label in prediction.labels if label == "positif")
-        summary = BatchSummary(
-            rows=len(prediction.labels),
-            positif=positif,
-            negatif=len(prediction.labels) - positif,
-            mean_score=round(sum(prediction.scores) / len(prediction.scores), 6),
-            text_column=chosen_text,
-            title_column=chosen_title,
-            truncated=loaded.truncated,
-            unknown=sum(1 for flag in prediction.unknown if flag),
-        )
-        return BatchPreviewResponse(
-            model_name=service.name,
-            model_version=service.version,
-            summary=summary,
-            preview=preview,
-            preview_limit=PREVIEW_LIMIT,
-            columns=loaded.columns,
-            latency_ms=round(elapsed_ms, 3),
-        )
+
+            # Trace batch: ringkasan + maksimal 10 baris contoh (D1, D2).
+            span.set_outputs(
+                {
+                    "summary": summary.model_dump(),
+                    "sample": [row.model_dump() for row in preview[:TRACE_SAMPLE_ROWS]],
+                }
+            )
+            span.set_attributes(
+                {
+                    "endpoint": "/predict/batch",
+                    "model_name": service.name,
+                    "model_version": service.version,
+                    "threshold": service.threshold,
+                    "latency_ms": round(elapsed_ms, 3),
+                    "rows": len(prediction.labels),
+                    "format": fmt,
+                    "status": "ok",
+                }
+            )
+
+            if fmt == "csv":
+                annotated = loaded.frame.copy()
+                annotated["label"] = prediction.labels
+                annotated["score"] = prediction.scores
+                annotated["threshold"] = service.threshold
+                annotated["unknown"] = prediction.unknown
+                buffer = io.StringIO()
+                annotated.to_csv(buffer, index=False)
+                filename = _annotated_name(file.filename or "prediksi.csv")
+                return StreamingResponse(
+                    iter([buffer.getvalue()]),
+                    media_type="text/csv; charset=utf-8",
+                    headers={
+                        "Content-Disposition": f'attachment; filename="{filename}"',
+                        "X-Rows-Predicted": str(len(prediction.labels)),
+                    },
+                )
+
+            return BatchPreviewResponse(
+                model_name=service.name,
+                model_version=service.version,
+                summary=summary,
+                preview=preview,
+                preview_limit=PREVIEW_LIMIT,
+                columns=loaded.columns,
+                latency_ms=round(elapsed_ms, 3),
+            )
 
     # ---------------------------------------------------------------- page
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
